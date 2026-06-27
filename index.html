@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Encuestas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#F4F6FB; --surface:#FFFFFF; --ink:#171B2E; --muted:#7A8195;
+    --line:#ECEEF5; --brand:#4F46E5; --brand-soft:#EEF0FE; --device:#0E1018;
+    --f1:#E63946; --f2:#F4843E; --f3:#F7C53D; --f4:#9FCB46; --f5:#2FB36B;
+    --shadow:0 18px 50px -20px rgba(20,25,55,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    background:radial-gradient(120% 120% at 50% 0%, #E8ECF7 0%, #DCE2F2 60%, #D2D9EE 100%);
+    color:var(--ink);display:flex;align-items:center;justify-content:center;min-height:100dvh;
+  }
+  .device{position:relative;width:390px;height:844px;background:var(--device);
+    border-radius:46px;padding:13px;box-shadow:0 40px 80px -25px rgba(14,16,24,.6), 0 0 0 2px rgba(255,255,255,.04) inset;}
+  .notch{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:128px;height:30px;
+    background:var(--device);border-radius:0 0 18px 18px;z-index:30;}
+  .screen{position:relative;width:100%;height:100%;background:var(--bg);border-radius:34px;overflow:hidden;
+    display:flex;flex-direction:column;}
+  .statusbar{height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:13px;font-weight:600;color:var(--ink);}
+  .statusbar .bar{width:17px;height:11px;border:1.5px solid var(--ink);border-radius:3px;position:relative;opacity:.8}
+  .statusbar .bar::after{content:"";position:absolute;right:-3px;top:3px;width:2px;height:4px;background:var(--ink);border-radius:1px}
+  .view{flex:1;overflow-y:auto;display:flex;flex-direction:column;padding:8px 22px 26px;animation:fade .28s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .topbar{display:flex;align-items:center;gap:12px;min-height:40px;margin-bottom:6px}
+  .back{width:38px;height:38px;border-radius:12px;border:none;background:var(--surface);box-shadow:var(--shadow);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);}
+  .back svg{width:18px;height:18px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+  h1{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:2px}
+  .sub{color:var(--muted);font-size:14px;margin-top:6px;font-weight:500}
+
+  .brandmark{margin:14px 0 30px;display:flex;flex-direction:column;align-items:center;text-align:center;}
+  .logo{width:74px;height:74px;border-radius:22px;background:var(--brand);display:flex;align-items:center;
+    justify-content:center;box-shadow:0 14px 30px -10px rgba(79,70,229,.6);}
+  .logo svg{width:38px;height:38px}
+  .brandmark h1{font-size:30px;margin-top:18px}
+  .brandmark p{color:var(--muted);font-size:14px;margin-top:6px;font-weight:500;max-width:240px}
+
+  .menu{display:flex;flex-direction:column;gap:16px;margin-top:6px}
+  .tile{border:none;cursor:pointer;text-align:left;background:var(--surface);border-radius:22px;padding:22px;
+    display:flex;align-items:center;gap:16px;box-shadow:var(--shadow);transition:transform .15s ease;}
+  .tile:active{transform:scale(.975)}
+  .tile .ic{width:54px;height:54px;border-radius:16px;flex:0 0 54px;display:flex;align-items:center;justify-content:center;}
+  .tile.create .ic{background:var(--brand-soft);color:var(--brand)}
+  .tile.take .ic{background:#E6F7EE;color:var(--f5)}
+  .tile.results .ic{background:#FFF1E6;color:var(--f2)}
+  .tile .ic svg{width:26px;height:26px}
+  .tile .txt strong{display:block;font-size:18px;font-weight:700}
+  .tile .txt span{display:block;color:var(--muted);font-size:13px;margin-top:3px;font-weight:500}
+  .tile .arrow{margin-left:auto;color:var(--muted)} .tile .arrow svg{width:20px;height:20px}
+
+  .field{margin-top:18px}
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+  .input{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:15px;padding:15px 16px;
+    font-size:16px;font-family:inherit;font-weight:600;color:var(--ink);outline:none;transition:border-color .15s, box-shadow .15s;}
+  .input::placeholder{color:#AEB4C5;font-weight:500}
+  .input:focus{border-color:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+  .row{display:flex;gap:10px} .row .input{flex:1}
+
+  .btn{width:100%;border:none;cursor:pointer;border-radius:16px;padding:17px;font-family:inherit;font-size:16px;
+    font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s, opacity .15s;}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 14px 28px -12px rgba(79,70,229,.7)}
+  .btn-soft{background:var(--brand-soft);color:var(--brand)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .btn-icon{width:54px;flex:0 0 54px;padding:0;height:54px;border-radius:15px}
+  .spacer{flex:1} .stick{margin-top:18px}
+
+  .list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .item{background:var(--surface);border-radius:16px;padding:15px 16px;display:flex;align-items:center;gap:13px;box-shadow:var(--shadow);}
+  .av{width:42px;height:42px;border-radius:12px;background:var(--brand-soft);color:var(--brand);display:flex;
+    align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:0 0 42px}
+  .item .name{font-weight:700;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .meta{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:2px}
+  .iconbtn{width:38px;height:38px;flex:0 0 38px;border-radius:12px;border:none;background:var(--bg);color:var(--muted);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s, color .12s}
+  .iconbtn svg{width:18px;height:18px}
+  .iconbtn:active{transform:scale(.9)} .iconbtn.danger:active{color:var(--f1)}
+
+  .modal{position:absolute;inset:0;background:rgba(15,18,30,.5);display:flex;align-items:center;justify-content:center;
+    z-index:50;padding:24px;animation:fade .2s ease}
+  .modal .box{background:var(--surface);border-radius:22px;padding:24px;width:100%;max-width:320px;text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}
+  .modal .box .micon{width:58px;height:58px;border-radius:50%;background:#FDECEE;color:var(--f1);margin:0 auto 14px;
+    display:flex;align-items:center;justify-content:center} .modal .box .micon svg{width:26px;height:26px}
+  .modal .box h3{font-size:19px;font-weight:800;margin-bottom:8px}
+  .modal .box p{color:var(--muted);font-size:14px;font-weight:500;margin-bottom:20px;line-height:1.5}
+  .modal .box .mbtns{display:flex;gap:10px} .modal .box .mbtns .btn{padding:14px;font-size:15px}
+  .btn-danger{background:var(--f1);color:#fff} .btn-ghost{background:var(--line);color:var(--ink)}
+  .del{background:none;border:none;color:#C2C7D6;cursor:pointer;padding:6px;display:flex} .del:active{color:var(--f1)} .del svg{width:18px;height:18px}
+
+  .card{background:var(--surface);border-radius:18px;padding:16px;box-shadow:var(--shadow);cursor:pointer;
+    display:flex;align-items:center;gap:14px;border:1.5px solid transparent;transition:transform .15s, border-color .15s;}
+  .card:active{transform:scale(.98);border-color:var(--brand)}
+  .card .name{font-weight:700;font-size:15px;display:block}
+
+  .empty{margin:auto;text-align:center;color:var(--muted);padding:30px 10px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .empty .circle{width:72px;height:72px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow);
+    display:flex;align-items:center;justify-content:center;color:#C2C7D6} .empty .circle svg{width:32px;height:32px}
+  .empty p{font-size:14px;font-weight:500;max-width:220px}
+
+  /* evaluado header */
+  .evalhead{text-align:center;margin:14px 0 4px}
+  .evalhead .elabel{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .evalhead .eava{width:64px;height:64px;border-radius:20px;background:var(--brand-soft);color:var(--brand);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;margin:12px auto 10px}
+  .evalhead .ename{font-size:26px;font-weight:800;letter-spacing:-.02em}
+  .evalhead .eq{color:var(--muted);font-size:13.5px;font-weight:500;margin-top:8px}
+
+  /* caritas verticales */
+  .vfaces{display:flex;flex-direction:column;gap:11px;margin-top:18px}
+  .vface{display:flex;align-items:center;gap:15px;background:var(--surface);border:2px solid var(--line);
+    border-radius:18px;padding:11px 16px;cursor:pointer;box-shadow:var(--shadow);transition:transform .14s, border-color .14s, background .14s;}
+  .vface:active{transform:scale(.98)}
+  .vface .vic{width:48px;height:48px;flex:0 0 48px} .vface .vic svg{width:48px;height:48px;display:block}
+  .vface .vlabel{font-weight:700;font-size:16.5px}
+  .vface.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+  .vface .vchk{margin-left:auto;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;
+    display:none;align-items:center;justify-content:center} .vface.sel .vchk{display:flex} .vface .vchk svg{width:15px;height:15px}
+
+  /* done */
+  .done{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px}
+  .check{width:96px;height:96px;border-radius:50%;background:var(--f5);display:flex;align-items:center;justify-content:center;
+    box-shadow:0 18px 36px -12px rgba(47,179,107,.6);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+  .check svg{width:46px;height:46px;color:#fff}
+  .done h1{font-size:26px} .done p{color:var(--muted);font-weight:500;font-size:14px;max-width:240px}
+  .done .actions{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:6px}
+
+  .toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);
+    color:#fff;padding:12px 18px;border-radius:14px;font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;
+    transition:all .3s ease;z-index:40;white-space:nowrap;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* resultados */
+  .resitem{background:var(--surface);border-radius:16px;padding:15px 16px;box-shadow:var(--shadow);margin-bottom:11px}
+  .resitem .top{display:flex;align-items:center;gap:12px}
+  .resitem .pct{margin-left:auto;font-weight:800;font-size:21px;letter-spacing:-.02em}
+  .resitem .meta{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:2px}
+  .barwrap{height:9px;border-radius:6px;background:var(--line);margin-top:12px;overflow:hidden}
+  .barwrap > i{display:block;height:100%;border-radius:6px;width:0;transition:width .7s cubic-bezier(.4,1,.4,1)}
+  .dlbtn{margin-top:6px}
+
+  @media (max-width:430px){
+    body{background:var(--bg)}
+    .device{width:100vw;height:100dvh;border-radius:0;padding:0}
+    .notch,.statusbar{display:none} .screen{border-radius:0}
+  }
+</style>
+</head>
+<body>
+  <div class="device">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="statusbar"><span id="clock">9:41</span><span class="bar"></span></div>
+      <div id="app"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+<script>
+/* ===== Almacenamiento (localStorage para GitHub Pages, con respaldo) ===== */
+const Store = {
+  async load(){
+    try{ const r=localStorage.getItem('encuestas_data'); if(r!==null) return JSON.parse(r); }catch(e){}
+    try{ const r=await window.storage.get('encuestas_data'); if(r&&r.value) return JSON.parse(r.value); }catch(e){}
+    return window.__mem||[];
+  },
+  async save(data){
+    window.__mem=data; let ok=false;
+    try{ localStorage.setItem('encuestas_data', JSON.stringify(data)); ok=true; }catch(e){}
+    if(!ok){ try{ await window.storage.set('encuestas_data', JSON.stringify(data)); }catch(e){} }
+  }
+};
+
+/* ===== Estado ===== */
+let surveys = [];
+let state = { screen:'home', draft:null, take:null, last:null };
+const app = document.getElementById('app');
+
+const FACES = [
+  {v:1, color:'var(--f1)', label:'Muy malo'},
+  {v:2, color:'var(--f2)', label:'Malo'},
+  {v:3, color:'var(--f3)', label:'Regular'},
+  {v:4, color:'var(--f4)', label:'Bueno'},
+  {v:5, color:'var(--f5)', label:'Excelente'}
+];
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const initials = n => n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const esc = s => (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const countFor = (s,iid)=> s.responses.filter(r=>r.instructorId===iid).length;
+
+/* ===== Caritas SVG ===== */
+function faceSVG(level){
+  const f = FACES[level-1];
+  const mouth = {1:-13,2:-6,3:0,4:8,5:14}[level];
+  const my = level===1?64:62;
+  const browL = {1:'M27 33 L43 38',2:'M28 34 L42 37',3:'M28 36 L42 36',4:'M28 37 L42 35',5:'M28 38 L42 36'}[level];
+  const browR = {1:'M73 33 L57 38',2:'M72 34 L58 37',3:'M72 36 L58 36',4:'M72 37 L58 35',5:'M72 38 L58 36'}[level];
+  const tear = level===1 ? '<circle cx="36" cy="58" r="3.4" fill="#6FB7E8"/>' : '';
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="50" cy="50" r="46" fill="${f.color}"/>
+    <path d="${browL}" stroke="rgba(0,0,0,.55)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="${browR}" stroke="rgba(0,0,0,.55)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <circle cx="36" cy="48" r="5.2" fill="rgba(0,0,0,.72)"/>
+    <circle cx="64" cy="48" r="5.2" fill="rgba(0,0,0,.72)"/>
+    ${tear}
+    <path d="M33 ${my} Q50 ${my+mouth} 67 ${my}" stroke="rgba(0,0,0,.72)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+  </svg>`;
+}
+
+/* ===== Iconos ===== */
+const I = {
+  chevron:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  create:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  take:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  logo:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6"/><rect x="12" y="7" width="3" height="10"/><rect x="17" y="13" width="3" height="4"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>'
+};
+
+function go(s){ state.screen=s; render(); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1900); }
+
+function render(){
+  ({home:viewHome, manage:viewManage, create:viewCreate, instructors:viewInstructors,
+    pick:viewPick, choose:viewChoose, rate:viewRate, done:viewDone,
+    results:viewResults, resultsDetail:viewResultsDetail}[state.screen]||viewHome)();
+}
+
+function viewHome(){
+  app.innerHTML = `
+    <div class="view">
+      <div class="brandmark">
+        <div class="logo">${I.logo}</div>
+        <h1>Encuestas</h1>
+        <p>Crea encuestas y evalúa a tus instructores con una calificación rápida.</p>
+      </div>
+      <div class="menu">
+        <button class="tile create" data-go="manage">
+          <span class="ic">${I.create}</span>
+          <span class="txt"><strong>Crear encuesta</strong><span>Crea, edita o elimina encuestas</span></span>
+          <span class="arrow">${I.arrow}</span>
+        </button>
+        <button class="tile take" data-go="pick">
+          <span class="ic">${I.take}</span>
+          <span class="txt"><strong>Realizar encuesta</strong><span>Selecciona una encuesta y califica</span></span>
+          <span class="arrow">${I.arrow}</span>
+        </button>
+        <button class="tile results" data-go="results">
+          <span class="ic">${I.chart}</span>
+          <span class="txt"><strong>Resultados</strong><span>Porcentaje de satisfacción por instructor</span></span>
+          <span class="arrow">${I.arrow}</span>
+        </button>
+      </div>
+    </div>`;
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+}
+
+function topbar(title, eyebrow, backTo){
+  return `<div class="topbar"><button class="back" data-back="${backTo}">${I.chevron}</button></div>
+    <div class="eyebrow">${eyebrow}</div><h1>${title}</h1>`;
+}
+function wireBack(){ const b=app.querySelector('[data-back]'); if(b) b.onclick=()=>go(b.dataset.back); }
+
+/* ---- Mis encuestas: crear / editar / eliminar ---- */
+function viewManage(){
+  app.innerHTML = `
+    <div class="view">
+      ${topbar('Mis encuestas','Crear · Editar · Eliminar','home')}
+      <button class="btn btn-primary" id="new" style="margin-top:16px">${I.plus} Crear nueva encuesta</button>
+      ${surveys.length? `
+        <div class="list">
+          ${surveys.map(s=>`
+            <div class="item">
+              <span class="av">${I.inbox}</span>
+              <span style="flex:1;min-width:0">
+                <span class="name">${esc(s.name)}</span>
+                <span class="meta">${s.instructors.length} instructor${s.instructors.length!==1?'es':''} · ${s.responses.length} respuesta${s.responses.length!==1?'s':''}</span>
+              </span>
+              <button class="iconbtn" data-edit="${s.id}">${I.edit}</button>
+              <button class="iconbtn danger" data-del="${s.id}">${I.trash}</button>
+            </div>`).join('')}
+        </div>`
+      : `<div class="empty" style="margin-top:48px"><span class="circle">${I.inbox}</span>
+            <p>Aún no has creado encuestas. Crea la primera.</p></div>`}
+    </div>`;
+  wireBack();
+  document.getElementById('new').onclick=()=>{ state.draft={id:null,name:'',instructors:[]}; go('create'); };
+  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+    const s=surveys.find(x=>x.id===b.dataset.edit);
+    state.draft={id:s.id, name:s.name, instructors:s.instructors.map(i=>({...i}))};
+    go('create');
+  });
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    const s=surveys.find(x=>x.id===b.dataset.del);
+    showConfirm('Eliminar encuesta',
+      `Se eliminará “${s.name}” junto con todos sus instructores y resultados. Esta acción no se puede deshacer.`,
+      async()=>{ surveys=surveys.filter(x=>x.id!==s.id); await Store.save(surveys); render(); toast('Encuesta eliminada'); });
+  });
+}
+
+/* Modal de confirmación */
+function showConfirm(title, msg, onYes){
+  const wrap=document.createElement('div'); wrap.className='modal';
+  wrap.innerHTML=`<div class="box">
+      <div class="micon">${I.trash}</div>
+      <h3>${esc(title)}</h3><p>${esc(msg)}</p>
+      <div class="mbtns">
+        <button class="btn btn-ghost" data-no>Cancelar</button>
+        <button class="btn btn-danger" data-yes>Eliminar</button>
+      </div></div>`;
+  document.querySelector('.screen').appendChild(wrap);
+  wrap.querySelector('[data-no]').onclick=()=>wrap.remove();
+  wrap.querySelector('[data-yes]').onclick=()=>{ wrap.remove(); onYes(); };
+  wrap.onclick=e=>{ if(e.target===wrap) wrap.remove(); };
+}
+
+/* ---- Crear: nombre ---- */
+function viewCreate(){
+  app.innerHTML = `
+    <div class="view">
+      ${topbar(state.draft.id?'Editar encuesta':'Nueva encuesta','Paso 1 de 2','manage')}
+      <div class="field">
+        <label for="sname">Nombre de la encuesta</label>
+        <input class="input" id="sname" placeholder="Ej. Evaluación docente — Junio" value="${esc(state.draft.name)}" autocomplete="off">
+      </div>
+      <div class="spacer"></div>
+      <button class="btn btn-primary stick" id="next">Continuar ${I.arrow}</button>
+    </div>`;
+  wireBack();
+  const inp=document.getElementById('sname'); setTimeout(()=>inp.focus(),50);
+  document.getElementById('next').onclick=()=>{
+    const v=inp.value.trim(); if(!v){ toast('Escribe un nombre para la encuesta'); inp.focus(); return; }
+    state.draft.name=v; go('instructors');
+  };
+}
+
+/* ---- Crear: instructores ---- */
+function viewInstructors(){
+  const list=state.draft.instructors;
+  app.innerHTML = `
+    <div class="view">
+      ${topbar('Instructores','Paso 2 de 2','create')}
+      <p class="sub">Agrega a las personas que serán evaluadas en “${esc(state.draft.name)}”.</p>
+      <div class="row" style="margin-top:18px">
+        <input class="input" id="iname" placeholder="Nombre del instructor" autocomplete="off">
+        <button class="btn btn-soft btn-icon" id="add">${I.plus}</button>
+      </div>
+      <div class="list">
+        ${list.length? list.map((it,i)=>`
+          <div class="item"><span class="av">${initials(it.name)}</span>
+            <span class="name">${esc(it.name)}</span>
+            <button class="del" data-del="${i}">${I.trash}</button></div>`).join('')
+        : `<div class="empty" style="margin:24px auto 0"><p>Aún no agregas instructores.</p></div>`}
+      </div>
+      <div class="spacer"></div>
+      <button class="btn btn-primary stick" id="save" ${list.length?'':'disabled'}>${state.draft.id?'Guardar cambios':'Guardar encuesta'}</button>
+    </div>`;
+  wireBack();
+  const inp=document.getElementById('iname');
+  const addIt=()=>{ const v=inp.value.trim(); if(!v){inp.focus();return;}
+    state.draft.instructors.push({id:uid(),name:v}); inp.value=''; render(); document.getElementById('iname').focus(); };
+  document.getElementById('add').onclick=addIt;
+  inp.onkeydown=e=>{ if(e.key==='Enter') addIt(); };
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ state.draft.instructors.splice(+b.dataset.del,1); render(); });
+  document.getElementById('save').onclick=async()=>{
+    if(state.draft.id){
+      const s=surveys.find(x=>x.id===state.draft.id);
+      s.name=state.draft.name; s.instructors=state.draft.instructors;
+      const ids=new Set(s.instructors.map(i=>i.id));
+      s.responses=s.responses.filter(r=>ids.has(r.instructorId)); // limpia respuestas de instructores eliminados
+    } else {
+      surveys.push({id:uid(),name:state.draft.name,instructors:state.draft.instructors,responses:[]});
+    }
+    await Store.save(surveys); const editing=!!state.draft.id; state.draft=null;
+    go('manage'); toast(editing?'Encuesta actualizada ✓':'Encuesta guardada ✓');
+  };
+}
+
+/* ---- Realizar: elegir encuesta (siempre listadas) ---- */
+function viewPick(){
+  app.innerHTML = `
+    <div class="view">
+      ${topbar('Realizar encuesta','Seleccionar encuesta','home')}
+      ${surveys.length? `
+        <p class="sub">Elige una encuesta para comenzar.</p>
+        <div class="list">
+          ${surveys.map(s=>`
+            <div class="card" data-pick="${s.id}">
+              <span class="av">${I.inbox}</span>
+              <span style="flex:1">
+                <span class="name">${esc(s.name)}</span>
+                <span class="meta">${s.instructors.length} instructor${s.instructors.length!==1?'es':''} · ${s.responses.length} respuesta${s.responses.length!==1?'s':''}</span>
+              </span>
+              <span class="arrow" style="color:var(--muted)">${I.arrow}</span>
+            </div>`).join('')}
+        </div>`
+      : `<div class="empty"><span class="circle">${I.inbox}</span>
+            <p>Todavía no hay encuestas. Crea una primero desde el inicio.</p>
+            <button class="btn btn-soft" style="width:auto;padding:12px 20px" data-go="create">Crear encuesta</button></div>`}
+    </div>`;
+  wireBack();
+  app.querySelectorAll('[data-pick]').forEach(c=>c.onclick=()=>{
+    const s=surveys.find(x=>x.id===c.dataset.pick);
+    if(!s.instructors.length){ toast('Esta encuesta no tiene instructores'); return; }
+    state.take={surveyId:s.id}; go('choose');
+  });
+  const cg=app.querySelector('[data-go]'); if(cg) cg.onclick=()=>{ state.draft={id:null,name:'',instructors:[]}; go('create'); };
+}
+
+/* ---- Realizar: elegir instructor (evaluado) ---- */
+function viewChoose(){
+  const s=surveys.find(x=>x.id===state.take.surveyId);
+  app.innerHTML = `
+    <div class="view">
+      ${topbar('Selecciona al evaluado', esc(s.name),'pick')}
+      <p class="sub">Toca al instructor que vas a evaluar.</p>
+      <div class="list">
+        ${s.instructors.map(it=>`
+          <div class="card" data-inst="${it.id}">
+            <span class="av">${initials(it.name)}</span>
+            <span style="flex:1">
+              <span class="name">${esc(it.name)}</span>
+              <span class="meta">${countFor(s,it.id)} encuesta${countFor(s,it.id)!==1?'s':''} realizada${countFor(s,it.id)!==1?'s':''}</span>
+            </span>
+            <span class="arrow" style="color:var(--muted)">${I.arrow}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  wireBack();
+  app.querySelectorAll('[data-inst]').forEach(c=>c.onclick=()=>{ state.take.instructorId=c.dataset.inst; go('rate'); });
+}
+
+/* ---- Realizar: caritas verticales ---- */
+function viewRate(){
+  const s=surveys.find(x=>x.id===state.take.surveyId);
+  const inst=s.instructors.find(i=>i.id===state.take.instructorId);
+  app.innerHTML = `
+    <div class="view">
+      <div class="topbar"><button class="back" data-back="choose">${I.chevron}</button></div>
+      <div class="evalhead">
+        <div class="elabel">Evaluando a</div>
+        <div class="eava">${initials(inst.name)}</div>
+        <div class="ename">${esc(inst.name)}</div>
+        <div class="eq">Toca una carita para calificar</div>
+      </div>
+      <div class="vfaces" id="vfaces">
+        ${FACES.map(f=>`
+          <button class="vface" data-v="${f.v}" style="--c:${f.color}">
+            <span class="vic">${faceSVG(f.v)}</span>
+            <span class="vlabel">${f.label}</span>
+            <span class="vchk">${I.check}</span>
+          </button>`).join('')}
+      </div>
+    </div>`;
+  app.querySelector('[data-back]').onclick=()=>go('choose');
+  let locked=false;
+  app.querySelectorAll('.vface').forEach(b=>{
+    b.onclick=()=>{
+      if(locked) return; locked=true;
+      app.querySelectorAll('.vface').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel');
+      const v=+b.dataset.v;
+      setTimeout(async()=>{
+        s.responses.push({instructorId:inst.id, value:v, date:new Date().toISOString()});
+        await Store.save(surveys);
+        state.last={name:inst.name, value:v, surveyId:s.id};
+        go('done');
+      },600);
+    };
+  });
+}
+
+/* ---- Encuesta realizada ---- */
+function viewDone(){
+  const f=FACES[(state.last.value)-1];
+  app.innerHTML = `
+    <div class="view">
+      <div class="done">
+        <div class="check">${I.check}</div>
+        <h1>¡Encuesta realizada!</h1>
+        <p>Calificaste a <b>${esc(state.last.name)}</b> como <b style="color:${f.color}">${f.label}</b>. La respuesta se guardó.</p>
+        <div class="actions">
+          <button class="btn btn-primary" data-go="choose">Evaluar a otro instructor</button>
+          <button class="btn btn-soft" data-go="home">Volver al inicio</button>
+        </div>
+      </div>
+    </div>`;
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.go==='home'){ state.take=null; }
+    go(b.dataset.go);
+  });
+}
+
+/* ===== Resultados ===== */
+function statsFor(s, iid){
+  const rs=s.responses.filter(r=>r.instructorId===iid);
+  const n=rs.length, pts=rs.reduce((a,b)=>a+b.value,0), max=n*5;
+  const pct=n? Math.round(pts/max*1000)/10 : 0;
+  return {n, pts, max, pct};
+}
+function pctColor(p){
+  if(p<40) return 'var(--f1)'; if(p<55) return 'var(--f2)';
+  if(p<70) return 'var(--f3)'; if(p<85) return 'var(--f4)'; return 'var(--f5)';
+}
+
+/* Resultados: elegir encuesta */
+function viewResults(){
+  app.innerHTML = `
+    <div class="view">
+      ${topbar('Resultados','Seleccionar encuesta','home')}
+      ${surveys.length? `
+        <p class="sub">Elige una encuesta para ver el porcentaje de satisfacción.</p>
+        <div class="list">
+          ${surveys.map(s=>`
+            <div class="card" data-res="${s.id}">
+              <span class="av">${I.chart}</span>
+              <span style="flex:1">
+                <span class="name">${esc(s.name)}</span>
+                <span class="meta">${s.instructors.length} instructor${s.instructors.length!==1?'es':''} · ${s.responses.length} respuesta${s.responses.length!==1?'s':''}</span>
+              </span>
+              <span class="arrow" style="color:var(--muted)">${I.arrow}</span>
+            </div>`).join('')}
+        </div>`
+      : `<div class="empty"><span class="circle">${I.chart}</span>
+            <p>Todavía no hay encuestas con resultados.</p></div>`}
+    </div>`;
+  wireBack();
+  app.querySelectorAll('[data-res]').forEach(c=>c.onclick=()=>{
+    state.results={surveyId:c.dataset.res}; go('resultsDetail');
+  });
+}
+
+/* Resultados: detalle por instructor */
+function viewResultsDetail(){
+  const s=surveys.find(x=>x.id===state.results.surveyId);
+  const rows=s.instructors.map(it=>({it, ...statsFor(s,it.id)}))
+                          .sort((a,b)=>b.pct-a.pct);
+  app.innerHTML = `
+    <div class="view">
+      ${topbar('Resultados', esc(s.name),'results')}
+      <p class="sub">Satisfacción por instructor (carita: 1 a 5 puntos).</p>
+      <div style="margin-top:16px">
+        ${rows.map(r=>{
+          const c=pctColor(r.pct);
+          return `<div class="resitem">
+            <div class="top">
+              <span class="av">${initials(r.it.name)}</span>
+              <span style="flex:1">
+                <span class="name" style="font-weight:700;font-size:15px;display:block">${esc(r.it.name)}</span>
+                <span class="meta">${r.n} encuesta${r.n!==1?'s':''} · ${r.pts}/${r.max} pts</span>
+              </span>
+              <span class="pct" style="color:${c}">${r.n? r.pct+'%':'—'}</span>
+            </div>
+            <div class="barwrap"><i data-w="${r.n? r.pct:0}" style="background:${c}"></i></div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="spacer" style="min-height:12px"></div>
+      <button class="btn btn-primary dlbtn" id="dl" ${s.responses.length?'':'disabled'}>${I.download} Descargar en Excel</button>
+    </div>`;
+  wireBack();
+  // animar barras
+  requestAnimationFrame(()=>app.querySelectorAll('.barwrap > i').forEach(b=>{ b.style.width=b.dataset.w+'%'; }));
+  document.getElementById('dl').onclick=()=>exportExcel(s);
+}
+
+/* Exportar a Excel */
+function exportExcel(s){
+  if(typeof XLSX==='undefined'){ toast('No se pudo cargar Excel, revisa tu conexión'); return; }
+  // Hoja Resumen
+  const resumen=[['Instructor','N° encuestas','Puntos obtenidos','Puntos máximos','% Satisfacción']];
+  s.instructors.forEach(it=>{
+    const st=statsFor(s,it.id);
+    resumen.push([it.name, st.n, st.pts, st.max, st.n? st.pct : 0]);
+  });
+  const wsR=XLSX.utils.aoa_to_sheet(resumen);
+  wsR['!cols']=[{wch:26},{wch:13},{wch:16},{wch:15},{wch:14}];
+
+  // Hoja Detalle (cada encuesta realizada con su puntaje)
+  const detalle=[['Instructor','Calificación','Puntos','Fecha']];
+  s.responses.slice().sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(r=>{
+    const it=s.instructors.find(i=>i.id===r.instructorId);
+    detalle.push([ it?it.name:'—', FACES[r.value-1].label, r.value, new Date(r.date).toLocaleString('es-PE') ]);
+  });
+  const wsD=XLSX.utils.aoa_to_sheet(detalle);
+  wsD['!cols']=[{wch:26},{wch:14},{wch:9},{wch:20}];
+
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsR, 'Resumen');
+  XLSX.utils.book_append_sheet(wb, wsD, 'Detalle');
+  const safe=(s.name||'Encuesta').replace(/[\\/:*?"<>|]/g,'-').slice(0,60);
+  XLSX.writeFile(wb, `Resultados - ${safe}.xlsx`);
+  toast('Excel descargado ✓');
+}
+
+/* ===== Reloj ===== */
+function tick(){ const d=new Date();
+  document.getElementById('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); }
+setInterval(tick,1000); tick();
+
+/* ===== Init ===== */
+(async()=>{ surveys = await Store.load(); render(); })();
+</script>
+</body>
+</html>
